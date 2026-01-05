@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sparkle Wash - Car Wash Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .calendar-day {
+            min-height: 100px;
+        }
+        .time-slot {
+            transition: all 0.3s ease;
+        }
+        .time-slot:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .booked {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        .available {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .selected {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-car text-3xl"></i>
+                    <h1 class="text-2xl font-bold">Sparkle Wash</h1>
+                </div>
+                <nav class="hidden md:flex space-x-6">
+                    <button id="loginBtn" class="hover:text-blue-200 transition">Login</button>
+                    <button id="signupBtn" class="hover:text-blue-200 transition">Sign Up</button>
+                    <a href="#booking" class="hover:text-blue-200 transition">Book Now</a>
+                    <a href="#gallery" class="hover:text-blue-200 transition">Gallery</a>
+                    <a href="#my-bookings" class="hover:text-blue-200 transition">My Bookings</a>
+                    <a href="#admin" id="adminLink" class="hover:text-blue-200 transition hidden">Admin</a>
+                    <button id="logoutBtn" class="hover:text-blue-200 transition hidden">Logout</button>
+                    <span id="userInfo" class="text-blue-200 hidden"></span>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <section class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-800 mb-4">Premium Car Wash Services</h2>
+            <p class="text-xl text-gray-600">Book your car wash appointment in seconds</p>
+        </section>
+
+        <!-- Booking Section -->
+        <section id="booking" class="mb-12">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800">Select Date & Time</h3>
+                
+                <!-- Calendar -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <button id="prevMonth" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <h4 id="currentMonth" class="text-xl font-semibold"></h4>
+                        <button id="nextMonth" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-2 mb-2">
+                        <div class="text-center font-semibold text-gray-600">Sun</div>
+                        <div class="text-center font-semibold text-gray-600">Mon</div>
+                        <div class="text-center font-semibold text-gray-600">Tue</div>
+                        <div class="text-center font-semibold text-gray-600">Wed</div>
+                        <div class="text-center font-semibold text-gray-600">Thu</div>
+                        <div class="text-center font-semibold text-gray-600">Fri</div>
+                        <div class="text-center font-semibold text-gray-600">Sat</div>
+                    </div>
+                    <div id="calendarDays" class="grid grid-cols-7 gap-2"></div>
+                </div>
+
+                <!-- Time Slots -->
+                <div id="timeSlotsSection" class="hidden">
+                    <h4 class="text-xl font-semibold mb-4">Available Time Slots</h4>
+                    <div id="timeSlots" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+                </div>
+
+                <!-- Booking Form -->
+                <div id="bookingForm" class="hidden mt-8">
+                    <h4 class="text-xl font-semibold mb-4">Customer Details</h4>
+                    <form id="bookingDetailsForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                            <input type="text" id="customerName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="customerEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                            <input type="tel" id="customerPhone" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                            <input type="text" id="customerAddress" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="123 Main St, City, State">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Car Make & Model</label>
+                            <input type="text" id="carModel" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Service Type</label>
+                            <select id="serviceType" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">Select a service</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Service Description -->
+                        <div id="serviceDescription" class="hidden bg-gray-50 p-4 rounded-lg">
+                            <h5 class="font-semibold text-gray-800 mb-2">Service Details</h5>
+                            <div id="serviceDescriptionContent">
+                                <!-- Service details will be shown here -->
+                            </div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-600"><strong>Selected:</strong> <span id="selectedDateTime"></span></p>
+                            <p class="text-sm text-gray-600"><strong>Price:</strong> <span id="selectedPrice"></span></p>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                            Confirm Booking
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- My Bookings Section -->
+        <section id="my-bookings" class="mb-12">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800">My Bookings</h3>
+                <div id="bookingsList" class="space-y-4">
+                    <p class="text-gray-500">No bookings found. Book your first car wash above!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Section -->
+        <section id="admin" class="mb-12 hidden">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800">Admin Dashboard</h3>
+                
+                <!-- Admin Management Tools -->
+                <div class="mb-6">
+                    <h4 class="text-xl font-semibold mb-4 text-gray-700">Management Tools</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <button id="manageSlots" class="bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition">
+                            <i class="fas fa-clock mr-2"></i>Manage Time Slots
+                        </button>
+                        <button id="manageGallery" class="bg-orange-600 text-white px-4 py-3 rounded-lg hover:bg-orange-700 transition">
+                            <i class="fas fa-images mr-2"></i>Manage Gallery
+                        </button>
+                        <button id="serviceManagementBtn" class="bg-teal-600 text-white px-4 py-3 rounded-lg hover:bg-teal-700 transition">
+                            <i class="fas fa-concierge-bell mr-2"></i>Service Management
+                        </button>
+                        <button id="userManagement" class="bg-yellow-600 text-white px-4 py-3 rounded-lg hover:bg-yellow-700 transition">
+                            <i class="fas fa-users mr-2"></i>User Management
+                        </button>
+                        <button id="calendarSettings" class="bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition">
+                            <i class="fas fa-calendar-alt mr-2"></i>Calendar Settings
+                        </button>
+                        <button id="websiteSettings" class="bg-indigo-600 text-white px-4 py-3 rounded-lg hover:bg-indigo-700 transition">
+                            <i class="fas fa-cog mr-2"></i>Website Settings
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Admin Operations -->
+                <div class="mb-6">
+                    <h4 class="text-xl font-semibold mb-4 text-gray-700">Operations</h4>
+                    <button id="viewAllBookings" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition">
+                        <i class="fas fa-list mr-2"></i>View All Bookings
+                    </button>
+                </div>
+                
+                <!-- Time Slot Management -->
+                <div id="timeSlotManagement" class="hidden mb-6">
+                    <h4 class="text-xl font-semibold mb-4">Time Slot Management</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Date Selection -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Date</label>
+                            <input type="date" id="slotManagementDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <button id="loadDaySlots" class="mt-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                <i class="fas fa-calendar-day mr-2"></i>Load Day Slots
+                            </button>
+                        </div>
+                        
+                        <!-- Bulk Operations -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Bulk Operations</label>
+                            <div class="space-y-2">
+                                <button id="markAllUnavailable" class="w-full bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                                    <i class="fas fa-ban mr-2"></i>Mark All Unavailable
+                                </button>
+                                <button id="markAllAvailable" class="w-full bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                                    <i class="fas fa-check mr-2"></i>Mark All Available
+                                </button>
+                                <button id="addCustomSlot" class="w-full bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition">
+                                    <i class="fas fa-plus mr-2"></i>Add Custom Time Slot
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Time Slots Grid -->
+                    <div id="adminTimeSlots" class="mt-6">
+                        <h5 class="text-lg font-semibold mb-3">Time Slots</h5>
+                        <div id="adminSlotsGrid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                            <!-- Time slots will be loaded here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Custom Slot Form -->
+                    <div id="customSlotForm" class="hidden mt-6 p-4 border rounded-lg bg-gray-50">
+                        <h5 class="text-lg font-semibold mb-3">Add Custom Time Slot</h5>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <input type="time" id="customStartTime" class="px-4 py-2 border border-gray-300 rounded-lg" placeholder="Start Time">
+                            <input type="time" id="customEndTime" class="px-4 py-2 border border-gray-300 rounded-lg" placeholder="End Time">
+                            <button id="saveCustomSlot" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                <i class="fas fa-save mr-2"></i>Save Slot
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Gallery Management -->
+                <div id="galleryManagement" class="hidden mb-6">
+                    <h4 class="text-xl font-semibold mb-4">Gallery Management</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Add New Image -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Add New Image</label>
+                            <div class="space-y-3">
+                                <input type="text" id="newImageUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Image URL">
+                                <button id="googleDrivePicker" class="w-full bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition">
+                                    <i class="fab fa-google-drive mr-2"></i>Choose from Google Drive
+                                </button>
+                                <input type="text" id="newImageTitle" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Image Title">
+                                <select id="newImageCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="basic">Basic Wash</option>
+                                    <option value="premium">Premium Wash</option>
+                                    <option value="deluxe">Deluxe Wash & Wax</option>
+                                    <option value="full">Full Detail</option>
+                                    <option value="before-after">Before & After</option>
+                                    <option value="special">Special Services</option>
+                                </select>
+                                <button id="addGalleryImage" class="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                    <i class="fas fa-plus mr-2"></i>Add Image
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Bulk Operations -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Bulk Operations</label>
+                            <div class="space-y-2">
+                                <button id="clearCustomImages" class="w-full bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                                    <i class="fas fa-trash mr-2"></i>Clear All Custom Images
+                                </button>
+                                <button id="resetToDefault" class="w-full bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition">
+                                    <i class="fas fa-undo mr-2"></i>Reset to Default Gallery
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Gallery Images Grid -->
+                    <div class="mt-6">
+                        <h5 class="text-lg font-semibold mb-3">Gallery Images (${this.galleryImages.length})</h5>
+                        <div id="adminGalleryGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            <!-- Gallery images will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Website Settings Management -->
+                <div id="websiteSettingsManagement" class="hidden mb-6">
+                    <h4 class="text-xl font-semibold mb-4">Website Settings</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Basic Settings -->
+                        <div>
+                            <h5 class="text-lg font-semibold mb-3">Basic Information</h5>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Site Name</label>
+                                    <input type="text" id="siteName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Sparkle Wash">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Page Title</label>
+                                    <input type="text" id="siteTitle" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Sparkle Wash - Car Wash Booking">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Header Text</label>
+                                    <input type="text" id="headerText" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Premium Car Wash Services">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Footer Text</label>
+                                    <input type="text" id="footerText" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="© 2024 Sparkle Wash. All rights reserved.">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Contact Settings -->
+                        <div>
+                            <h5 class="text-lg font-semibold mb-3">Contact Information</h5>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Contact Email</label>
+                                    <input type="email" id="contactEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="support@sparklewash.com">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Contact Phone</label>
+                                    <input type="tel" id="contactPhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="555-0123">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                                    <input type="text" id="address" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="123 Main St, City, State 12345">
+                                </div>
+                                <button id="saveWebsiteSettings" class="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                    <i class="fas fa-save mr-2"></i>Save Settings
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Admin User Management -->
+                <div id="adminUserManagement" class="hidden mb-6">
+                    <h4 class="text-xl font-semibold mb-4">Admin User Management</h4>
+                    <div class="space-y-4">
+                        <div id="userManagementList" class="space-y-2">
+                            <!-- Users will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Calendar Settings Management -->
+                <div id="calendarSettingsManagement" class="hidden mb-6">
+                    <h4 class="text-xl font-semibold mb-4">Google Calendar Settings</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- API Configuration -->
+                        <div>
+                            <h5 class="text-lg font-semibold mb-3">API Configuration</h5>
+                            <div class="space-y-3">
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="calendarEnabled" class="mr-2">
+                                    <label for="calendarEnabled" class="text-sm font-medium text-gray-700">Enable Google Calendar Integration</label>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Google API Key</label>
+                                    <input type="password" id="googleApiKey" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Enter your Google API Key">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Client ID</label>
+                                    <input type="password" id="googleClientId" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Enter your Google Client ID">
+                                </div>
+                                <button id="authenticateGoogle" class="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                    <i class="fab fa-google mr-2"></i>Authenticate with Google
+                                </button>
+                                <div id="authStatus" class="text-sm p-2 rounded hidden"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Calendar Settings -->
+                        <div>
+                            <h5 class="text-lg font-semibold mb-3">Calendar Settings</h5>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Calendar ID</label>
+                                    <input type="text" id="calendarId" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="primary (default calendar)">
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="autoCreateEvents" class="mr-2" checked>
+                                    <label for="autoCreateEvents" class="text-sm font-medium text-gray-700">Auto-create events for new bookings</label>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Event Duration (minutes)</label>
+                                    <input type="number" id="eventDuration" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" value="60" min="15" max="480">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Reminder Times (minutes before event)</label>
+                                    <div class="space-y-1">
+                                        <div class="flex items-center">
+                                            <input type="checkbox" id="reminder15" class="mr-2" checked>
+                                            <label for="reminder15" class="text-sm">15 minutes</label>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <input type="checkbox" id="reminder60" class="mr-2" checked>
+                                            <label for="reminder60" class="text-sm">1 hour</label>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <input type="checkbox" id="reminder1440" class="mr-2">
+                                            <label for="reminder1440" class="text-sm">1 day</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button id="saveCalendarSettings" class="w-full bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                                    <i class="fas fa-save mr-2"></i>Save Calendar Settings
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Admin Email Management -->
+                    <div class="mt-6">
+                        <h5 class="text-lg font-semibold mb-3">Admin Calendar Sharing</h5>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Add Admin Email</label>
+                                <div class="flex space-x-2">
+                                    <input type="email" id="adminEmailToAdd" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="admin@example.com">
+                                    <button id="addAdminEmail" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                        <i class="fas fa-plus mr-1"></i>Add
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <div id="adminEmailsList" class="space-y-2 max-h-32 overflow-y-auto">
+                                    <!-- Admin emails will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Service Management -->
+                <div id="serviceManagement" class="hidden mb-6">
+                    <h4 class="text-xl font-semibold mb-4">Service Management</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Add New Service -->
+                        <div>
+                            <h5 class="text-lg font-semibold mb-3">Add New Service</h5>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Service Name</label>
+                                    <input type="text" id="serviceName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g., Premium Detail">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Price (MYR)</label>
+                                    <input type="number" id="servicePrice" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="50" min="0" step="5">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
+                                    <input type="number" id="serviceDuration" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="60" min="15" step="15">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                    <textarea id="serviceDescription" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows="3" placeholder="Describe what this service includes..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Features (one per line)</label>
+                                    <textarea id="serviceFeatures" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows="3" placeholder="Feature 1\nFeature 2\nFeature 3"></textarea>
+                                </div>
+                                <button id="addService" class="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                                    <i class="fas fa-plus mr-2"></i>Add Service
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Service List -->
+                        <div>
+                            <h5 class="text-lg font-semibold mb-3">Current Services</h5>
+                            <div id="servicesList" class="space-y-3 max-h-96 overflow-y-auto">
+                                <!-- Services will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="adminContent" class="hidden">
+                    <!-- Admin content will be loaded here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Services Gallery Section -->
+        <section id="gallery" class="mb-12">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800">Our Work Gallery</h3>
+                <p class="text-gray-600 mb-8">See the amazing results of our car wash services</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Basic Wash Gallery -->
+                    <div class="gallery-item">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-600">Basic Wash</h4>
+                        <div class="space-y-3">
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1552519507-da3351427b58?w=400&h=300&fit=crop" alt="Basic Wash Result" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Exterior cleaning</p>
+                                </div>
+                            </div>
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=400&h=300&fit=crop" alt="Basic Wash Detail" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Wheel cleaning</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Premium Wash Gallery -->
+                    <div class="gallery-item">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-600">Premium Wash</h4>
+                        <div class="space-y-3">
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1610216775396-293b1f0b8c31?w=400&h=300&fit=crop" alt="Premium Wash Result" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Deep exterior clean</p>
+                                </div>
+                            </div>
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1492144534655-ae79c828ce98?w=400&h=300&fit=crop" alt="Premium Interior" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Interior vacuum</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Deluxe Wash & Wax Gallery -->
+                    <div class="gallery-item">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-600">Deluxe Wash & Wax</h4>
+                        <div class="space-y-3">
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=400&h=300&fit=crop" alt="Deluxe Wax Result" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Professional wax finish</p>
+                                </div>
+                            </div>
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=400&h=300&fit=crop" alt="Deluxe Shine" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Mirror-like shine</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full Detail Gallery -->
+                    <div class="gallery-item">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-600">Full Detail</h4>
+                        <div class="space-y-3">
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1550959688-e9517bc5e123?w=400&h=300&fit=crop" alt="Full Detail Exterior" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Complete exterior detail</p>
+                                </div>
+                            </div>
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1542362567-b07e54358753?w=400&h=300&fit=crop" alt="Full Detail Interior" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Deep interior cleaning</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Before & After Gallery -->
+                    <div class="gallery-item">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-600">Before & After</h4>
+                        <div class="space-y-3">
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1549398305-8824041e39c4?w=400&h=300&fit=crop" alt="Before Cleaning" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Before: Dirty exterior</p>
+                                </div>
+                            </div>
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=400&h=300&fit=crop" alt="After Cleaning" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">After: Pristine condition</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Special Services Gallery -->
+                    <div class="gallery-item">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-600">Special Services</h4>
+                        <div class="space-y-3">
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1617654112369-ac40f0c211a6?w=400&h=300&fit=crop" alt="Engine Cleaning" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Engine bay cleaning</p>
+                                </div>
+                            </div>
+                            <div class="relative overflow-hidden rounded-lg">
+                                <img src="https://images.unsplash.com/photo-1601368542762-c1909baedc11?w=400&h=300&fit=crop" alt="Headlight Restoration" class="w-full h-48 object-cover hover:scale-105 transition duration-300">
+                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                                    <p class="text-white text-sm">Headlight restoration</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <p class="text-gray-600 mb-4">Want to see your car looking this good? Book an appointment today!</p>
+                    <a href="#booking" class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition inline-block">
+                        <i class="fas fa-calendar-check mr-2"></i>Book Now
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Auth Modals -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full slide-in">
+            <h3 class="text-2xl font-bold mb-6">Login</h3>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="loginEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="loginPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                    Login
+                </button>
+            </form>
+            
+            <!-- Forgot Password -->
+            <div class="mt-4 pt-4 border-t border-gray-200">
+                <button onclick="showForgotPassword()" class="w-full text-blue-600 hover:text-blue-800 text-sm font-medium">
+                    Forgot Password?
+                </button>
+            </div>
+            
+            <p class="text-center mt-4 text-gray-600">
+                Don't have an account? <button onclick="showSignup()" class="text-blue-600 hover:underline">Sign Up</button>
+            </p>
+            <button onclick="closeLoginModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgotPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full slide-in">
+            <h3 class="text-2xl font-bold mb-6">Reset Password</h3>
+            <form id="forgotPasswordForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input type="email" id="resetEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter your email address">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                    Send Reset Instructions
+                </button>
+            </form>
+            <p class="text-center mt-4 text-gray-600">
+                Remember your password? <button onclick="showLogin()" class="text-blue-600 hover:underline">Back to Login</button>
+            </p>
+            <button onclick="closeForgotPasswordModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Password Reset Modal -->
+    <div id="passwordResetModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full slide-in">
+            <h3 class="text-2xl font-bold mb-6">Set New Password</h3>
+            <form id="passwordResetForm" class="space-y-4">
+                <input type="hidden" id="resetToken">
+                <input type="hidden" id="resetEmail">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+                    <input type="password" id="newPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter new password">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                    <input type="password" id="confirmNewPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Confirm new password">
+                </div>
+                <button type="submit" class="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition">
+                    Reset Password
+                </button>
+            </form>
+            <button onclick="closePasswordResetModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="signupModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full slide-in">
+            <h3 class="text-2xl font-bold mb-6">Sign Up</h3>
+            <form id="signupForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="signupName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="signupEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                    <input type="tel" id="signupPhone" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                    <input type="text" id="signupAddress" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="123 Main St, City, State">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="signupPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                    <input type="password" id="signupConfirmPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                    Sign Up
+                </button>
+            </form>
+            
+            <p class="text-center mt-4 text-gray-600">
+                Already have an account? <button onclick="showLogin()" class="text-blue-600 hover:underline">Login</button>
+            </p>
+            <button onclick="closeSignupModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md slide-in">
+            <div class="text-center">
+                <i class="fas fa-check-circle text-5xl text-green-500 mb-4"></i>
+                <h3 class="text-2xl font-bold mb-2">Booking Confirmed!</h3>
+                <p class="text-gray-600 mb-6">Your car wash appointment has been successfully booked.</p>
+                <p class="text-sm text-gray-500 mb-6">You will receive a reminder 24 hours before your appointment.</p>
+                <button onclick="closeModal()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
